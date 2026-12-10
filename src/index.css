@@ -1,0 +1,483 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .dark body {
+    background-color: #090e1a;
+    color: #f1f5f9;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* GPU-composited View Transition for zero-lag light <-> dark switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2147483646;
+}
+
+/* Subtle dot grid for org chart canvas */
+.org-canvas-grid {
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.28) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.dark .org-canvas-grid {
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+}
+
+/* Outer node wrapper handles layout positioning & focused-mode transitions */
+.org-node-wrapper {
+  z-index: 1;
+  transition:
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms ease;
+}
+
+/* Inner hover-sensitive card surface (kept separate from Expand button) */
+.org-node-card {
+  transform: scale(1);
+  transform-origin: center center;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .org-node-card:hover {
+    transform: scale(1.06);
+    box-shadow:
+      0 18px 28px -10px rgba(2, 132, 199, 0.22),
+      0 8px 14px -6px rgba(15, 23, 42, 0.14);
+  }
+
+  .dark .org-node-card:hover {
+    box-shadow:
+      0 18px 28px -10px rgba(56, 189, 248, 0.24),
+      0 10px 16px -6px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* Expand button remains at fixed scale & accessible above card surface */
+.org-expand-btn {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+/* Large 2.1x-2.3x Hover Spotlight Preview with Smooth Node-to-Node Glide */
+@keyframes orgSpotlightEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.47);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes orgSpotlightExit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes orgSpotlightContentFade {
+  0% {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.org-spotlight-card {
+  transition:
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+  box-shadow:
+    0 32px 64px -16px rgba(2, 132, 199, 0.28),
+    0 18px 34px -10px rgba(15, 23, 42, 0.22),
+    0 0 0 1px rgba(14, 165, 233, 0.15);
+}
+
+.dark .org-spotlight-card {
+  box-shadow:
+    0 34px 68px -16px rgba(56, 189, 248, 0.24),
+    0 20px 38px -10px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(56, 189, 248, 0.22);
+}
+
+.org-spotlight-enter {
+  animation: orgSpotlightEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.org-spotlight-exit {
+  animation: orgSpotlightExit 220ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+.org-spotlight-content {
+  animation: orgSpotlightContentFade 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Focused Hierarchy Transition Animations */
+@keyframes orgBranchFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes orgBranchFadeOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.org-node-enter {
+  animation: orgBranchFadeIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.org-node-exit {
+  animation: orgBranchFadeOut 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+/* Smooth GPU-composited Level-to-Level Stage Transitions */
+@keyframes orgStageEnterDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes orgStageExitDown {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.97);
+  }
+}
+
+@keyframes orgStageEnterUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes orgStageExitUp {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+}
+
+.org-stage-enter-down {
+  animation: orgStageEnterDown 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.org-stage-exit-down {
+  animation: orgStageExitDown 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.org-stage-enter-up {
+  animation: orgStageEnterUp 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.org-stage-exit-up {
+  animation: orgStageExitUp 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Water-dropping loading animation */
+@keyframes nwsdbDropFall {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.65);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(23px) scaleX(0.9) scaleY(1.16);
+  }
+  60% {
+    opacity: 0;
+    transform: translateY(27px) scaleX(1.15) scaleY(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(27px) scale(0.6);
+  }
+}
+
+@keyframes nwsdbRippleInner {
+  0%, 52% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  60% {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes nwsdbRippleOuter {
+  0%, 58% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  66% {
+    opacity: 0.7;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes nwsdbSplashLeft {
+  0%, 54% {
+    opacity: 0;
+    transform: translate(4px, 4px) scale(0.4);
+  }
+  66% {
+    opacity: 0.95;
+    transform: translate(-3px, -5px) scale(1);
+  }
+  88%, 100% {
+    opacity: 0;
+    transform: translate(-7px, 2px) scale(0.4);
+  }
+}
+
+@keyframes nwsdbSplashRight {
+  0%, 54% {
+    opacity: 0;
+    transform: translate(-4px, 4px) scale(0.4);
+  }
+  66% {
+    opacity: 0.95;
+    transform: translate(3px, -5px) scale(1);
+  }
+  88%, 100% {
+    opacity: 0;
+    transform: translate(7px, 2px) scale(0.4);
+  }
+}
+
+@keyframes nwsdbDropInline {
+  0% {
+    opacity: 0.25;
+    transform: translateY(-2px) scale(0.75);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(4px) scaleX(0.92) scaleY(1.1);
+  }
+  65%, 100% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.65);
+  }
+}
+
+@keyframes nwsdbRippleInline {
+  0%, 45% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  60% {
+    opacity: 0.9;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+.nwsdb-drop-main {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbDropFall 1.35s cubic-bezier(0.45, 0, 0.85, 0.55) infinite;
+}
+
+.nwsdb-ripple-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbRippleInner 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.nwsdb-ripple-outer {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbRippleOuter 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.nwsdb-splash-left {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbSplashLeft 1.35s ease-out infinite;
+}
+
+.nwsdb-splash-right {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbSplashRight 1.35s ease-out infinite;
+}
+
+.nwsdb-drop-inline {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbDropInline 1.15s cubic-bezier(0.45, 0, 0.85, 0.55) infinite;
+}
+
+.nwsdb-ripple-inline {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nwsdbRippleInline 1.15s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-node-wrapper,
+  .org-node-card,
+  .org-spotlight-card {
+    transition:
+      box-shadow 150ms ease,
+      border-color 150ms ease,
+      opacity 150ms ease;
+  }
+
+  .org-node-card:hover {
+    transform: none;
+  }
+
+  .org-spotlight-enter,
+  .org-spotlight-exit,
+  .org-spotlight-content,
+  .org-node-enter,
+  .org-node-exit,
+  .org-stage-enter-down,
+  .org-stage-exit-down,
+  .org-stage-enter-up,
+  .org-stage-exit-up,
+  .nwsdb-drop-main,
+  .nwsdb-ripple-inner,
+  .nwsdb-ripple-outer,
+  .nwsdb-splash-left,
+  .nwsdb-splash-right,
+  .nwsdb-drop-inline,
+  .nwsdb-ripple-inline {
+    animation: none;
+  }
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.65);
+}
